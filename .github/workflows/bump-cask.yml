@@ -1,0 +1,30 @@
+# Called by schneid-l/trame's `apple` workflow after it uploads a notarized DMG here.
+name: bump-cask
+on:
+  workflow_dispatch:
+    inputs:
+      cask: { required: true, type: string }
+      version: { required: true, type: string }
+      sha256: { required: true, type: string }
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Update cask
+        env:
+          CASK: ${{ inputs.cask }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ inputs.sha256 }}
+        run: |
+          f="Casks/${CASK}.rb"
+          sed -i -E "s/^  version \".*\"/  version \"${VERSION}\"/" "$f"
+          sed -i -E "s/^  sha256 .*/  sha256 \"${SHA}\"/" "$f"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "${CASK} ${VERSION}"
+          git push
